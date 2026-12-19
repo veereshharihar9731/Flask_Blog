@@ -5,9 +5,8 @@ pipeline {
     }
 
     environment {
-        IMAGE_NAME = 'flask-blog'
-    }
-
+    IMAGE_NAME = 'veereshharihar/flask-blog'
+}
     stages {
 
         stage('Checkout') {
@@ -34,6 +33,31 @@ pipeline {
                 sh 'docker image inspect ${IMAGE_NAME}:${BUILD_NUMBER}'
             }
         }
+
+	stage('Push to Docker Hub') {
+    steps {
+        withCredentials([usernamePassword(
+            credentialsId: 'dockerhub-credentials',
+            usernameVariable: 'DOCKERHUB_USERNAME',
+            passwordVariable: 'DOCKERHUB_PASSWORD'
+        )]) {
+            sh '''
+                set +x
+
+                echo "$DOCKERHUB_PASSWORD" | docker login \
+                    -u "$DOCKERHUB_USERNAME" \
+                    --password-stdin
+
+                docker tag ${IMAGE_NAME}:${BUILD_NUMBER} ${IMAGE_NAME}:latest
+
+                docker push ${IMAGE_NAME}:${BUILD_NUMBER}
+                docker push ${IMAGE_NAME}:latest
+
+                docker logout
+            '''
+        }
+    }
+}
 
         stage('Deploy Application') {
             steps {
